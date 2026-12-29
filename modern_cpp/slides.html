@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modern C++</title>
+  <link rel="icon" href="favicon.ico" sizes="48x48">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lustria&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <!-- CDN dependencies -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js-plugins@4.6.0/customcontrols/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js-plugins@4.6.0/chalkboard/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js-pointer@0.1.4/dist/pointer.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/night.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/atom-one-dark.min.css">
+
+  <!-- Theme (lives next to this file — never update shared copy) -->
+  <link rel="stylesheet" href="theme.css">
+</head>
+<body>
+
+<div class="reveal">
+  <div class="slides">
+
+    <!-- ═══════════════════════════════════════════
+         TITLE SLIDE
+    ═══════════════════════════════════════════ -->
+    <section>
+      <div class="title-slide">
+        <p class="eyebrow">// C++ Engineering Series</p>
+        <h1>Modern C++</h1>
+        <p class="subtitle">A practical tour of C++17 &amp; C++20 features</p>
+        <div class="meta">
+          <span>Mahendra Garodi · 2026</span>
+          <p class="prompt">$ ./talk --topic modern-cpp<span class="cursor"></span></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         AGENDA
+    ═══════════════════════════════════════════ -->
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>Agenda</h2>
+        </div>
+        <div class="slide-body">
+          <div class="agenda-grid">
+            <div class="agenda-item">
+              <span class="agenda-num">01</span>
+              <span class="agenda-label">Smart pointers &amp; ownership</span>
+            </div>
+            <div class="agenda-item">
+              <span class="agenda-num">02</span>
+              <span class="agenda-label">Move semantics</span>
+            </div>
+            <div class="agenda-item">
+              <span class="agenda-num">03</span>
+              <span class="agenda-label">Lambda expressions</span>
+            </div>
+            <div class="agenda-item">
+              <span class="agenda-num">04</span>
+              <span class="agenda-label">Structured bindings <span class="tag">C++17</span></span>
+            </div>
+            <div class="agenda-item">
+              <span class="agenda-num">05</span>
+              <span class="agenda-label">Concepts <span class="tag">C++20</span></span>
+            </div>
+            <div class="agenda-item">
+              <span class="agenda-num">06</span>
+              <span class="agenda-label">Ranges <span class="tag">C++20</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         SECTION 01 — Smart Pointers
+    ═══════════════════════════════════════════ -->
+    <section>
+      <div class="section-break">
+        <span class="section-num">01</span>
+        <p class="section-label">// Section 01</p>
+        <h1>Smart Pointers</h1>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>Smart Pointers</h2>
+          <span class="tag">memory management</span>
+        </div>
+        <div class="slide-body">
+          <div class="terminal">
+            <div class="terminal-bar">
+              <div class="terminal-dots">
+                <span class="dot-red"></span>
+                <span class="dot-yellow"></span>
+                <span class="dot-green"></span>
+              </div>
+              <span class="terminal-filename">smart_pointers.cpp</span>
+            </div>
+            <pre><code class="language-cpp">#include &lt;memory&gt;
+
+struct Widget {
+    int id;
+    Widget(int i) : id(i) {}
+    ~Widget() { /* cleanup */ }
+};
+
+int main() {
+    // unique_ptr — sole ownership, zero overhead
+    auto w = std::make_unique&lt;Widget&gt;(42);
+
+    // shared_ptr — shared ownership via ref-count
+    auto s1 = std::make_shared&lt;Widget&gt;(99);
+    auto s2 = s1;  // ref-count = 2
+
+    // weak_ptr — non-owning observer, breaks cycles
+    std::weak_ptr&lt;Widget&gt; obs = s1;
+    if (auto locked = obs.lock()) {
+        // safe to use *locked here
+    }
+}</code></pre>
+          </div>
+          <div class="callout">
+            Prefer <code>make_unique</code> / <code>make_shared</code> — avoids naked <code>new</code> and is exception-safe.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         SECTION 02 — Move Semantics
+    ═══════════════════════════════════════════ -->
+    <section>
+      <div class="section-break">
+        <span class="section-num">02</span>
+        <p class="section-label">// Section 02</p>
+        <h1>Move Semantics</h1>
+      </div>
+    </section>
+
+    <section>
+      <section>
+        <div class="slide-inner">
+          <div class="slide-header">
+            <h2>Move Semantics</h2>
+            <span class="tag">zero-cost transfers</span>
+          </div>
+          <div class="slide-body">
+            <p style="font-size:0.72em; color: var(--text-secondary); margin-bottom: 0.3em;">
+              Steal resources instead of copying them — O(1) regardless of container size.
+            </p>
+            <div class="terminal">
+              <div class="terminal-bar">
+                <div class="terminal-dots">
+                  <span class="dot-red"></span>
+                  <span class="dot-yellow"></span>
+                  <span class="dot-green"></span>
+                </div>
+                <span class="terminal-filename">move_basics.cpp</span>
+              </div>
+              <pre><code class="language-cpp">std::vector&lt;int&gt; source = {1, 2, 3, 4, 5};
+
+// Copy — new heap allocation, O(n)
+std::vector&lt;int&gt; copy = source;
+
+// Move — pointer swap, O(1)
+std::vector&lt;int&gt; moved = std::move(source);
+// source is now valid but empty — don't use it</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="slide-inner">
+          <div class="slide-header">
+            <h2>Move Constructor &amp; Assignment</h2>
+          </div>
+          <div class="slide-body">
+            <div class="terminal">
+              <div class="terminal-bar">
+                <div class="terminal-dots">
+                  <span class="dot-red"></span>
+                  <span class="dot-yellow"></span>
+                  <span class="dot-green"></span>
+                </div>
+                <span class="terminal-filename">buffer.cpp</span>
+              </div>
+              <pre><code class="language-cpp">class Buffer {
+    size_t size_;
+    int*   data_;
+public:
+    // Move constructor — steal the pointer
+    Buffer(Buffer&& other) noexcept
+        : size_(other.size_), data_(other.data_)
+    {
+        other.size_ = 0;
+        other.data_ = nullptr;  // prevent double-free
+    }
+
+    // Move assignment — clean up self first
+    Buffer& operator=(Buffer&& other) noexcept {
+        if (this != &other) {
+            delete[] data_;
+            data_ = std::exchange(other.data_, nullptr);
+            size_ = std::exchange(other.size_, 0);
+        }
+        return *this;
+    }
+};</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         SECTION 03 — Lambdas
+    ═══════════════════════════════════════════ -->
+    <section>
+      <div class="section-break">
+        <span class="section-num">03</span>
+        <p class="section-label">// Section 03</p>
+        <h1>Lambda Expressions</h1>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>Lambda Expressions</h2>
+          <span class="tag">C++11 / C++14</span>
+        </div>
+        <div class="slide-body">
+          <div class="terminal">
+            <div class="terminal-bar">
+              <div class="terminal-dots">
+                <span class="dot-red"></span>
+                <span class="dot-yellow"></span>
+                <span class="dot-green"></span>
+              </div>
+              <span class="terminal-filename">lambdas.cpp</span>
+            </div>
+            <pre><code class="language-cpp">std::vector&lt;int&gt; v = {5, 2, 8, 1, 9, 3};
+
+// Capture by value
+int threshold = 4;
+auto above = [threshold](int x) { return x > threshold; };
+
+// Generic lambda (C++14) — deduced parameter types
+auto print = [](auto const& x) { std::cout &lt;&lt; x &lt;&lt; '\n'; };
+
+// Capture by reference + immediately invoked
+auto smallest = [&]() {
+    std::sort(v.begin(), v.end());
+    return v.front();
+}();  // = 1
+
+std::for_each(v.begin(), v.end(), print);</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         SECTION 04 — Structured Bindings
+    ═══════════════════════════════════════════ -->
+    <section>
+      <div class="section-break">
+        <span class="section-num">04</span>
+        <p class="section-label">// Section 04</p>
+        <h1>Structured Bindings</h1>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>Structured Bindings</h2>
+          <span class="tag">C++17</span>
+        </div>
+        <div class="slide-body">
+          <div class="two-col">
+            <div style="display:flex; flex-direction:column; gap:0.4em;">
+              <h3>Before C++17</h3>
+              <div class="terminal" style="flex:1;">
+                <div class="terminal-bar">
+                  <div class="terminal-dots">
+                    <span class="dot-red"></span>
+                    <span class="dot-yellow"></span>
+                    <span class="dot-green"></span>
+                  </div>
+                  <span class="terminal-filename">before.cpp</span>
+                </div>
+                <pre><code class="language-cpp">auto p = get_coords();
+int x = p.first;
+int y = p.second;
+
+for (auto& kv : m) {
+    use(kv.first,
+        kv.second);
+}</code></pre>
+              </div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:0.4em;">
+              <h3>With C++17</h3>
+              <div class="terminal" style="flex:1;">
+                <div class="terminal-bar">
+                  <div class="terminal-dots">
+                    <span class="dot-red"></span>
+                    <span class="dot-yellow"></span>
+                    <span class="dot-green"></span>
+                  </div>
+                  <span class="terminal-filename">after.cpp</span>
+                </div>
+                <pre><code class="language-cpp">auto [x, y] = get_coords();
+
+for (auto& [key, val] : m) {
+    use(key, val);
+}
+
+// Works on structs too
+auto [name, age] = get_person();</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         SECTION 05 — Concepts
+    ═══════════════════════════════════════════ -->
+    <section>
+      <div class="section-break">
+        <span class="section-num">05</span>
+        <p class="section-label">// Section 05</p>
+        <h1>Concepts</h1>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>Concepts</h2>
+          <span class="tag">C++20</span>
+        </div>
+        <div class="slide-body">
+          <div class="terminal">
+            <div class="terminal-bar">
+              <div class="terminal-dots">
+                <span class="dot-red"></span>
+                <span class="dot-yellow"></span>
+                <span class="dot-green"></span>
+              </div>
+              <span class="terminal-filename">concepts.cpp</span>
+            </div>
+            <pre><code class="language-cpp">#include &lt;concepts&gt;
+
+// Define a named constraint
+template&lt;typename T&gt;
+concept Numeric = std::integral&lt;T&gt; || std::floating_point&lt;T&gt;;
+
+// Constrain with concept name
+template&lt;Numeric T&gt;
+T square(T x) { return x * x; }
+
+// Abbreviated function template (terse syntax)
+auto add(Numeric auto a, Numeric auto b) {
+    return a + b;
+}
+
+// Requires expression — ad-hoc structural constraint
+template&lt;typename T&gt;
+concept Printable = requires(T t) {
+    { std::cout &lt;&lt; t } -&gt; std::same_as&lt;std::ostream&amp;&gt;;
+};</code></pre>
+          </div>
+          <div class="callout">
+            Concepts produce <strong>readable error messages</strong> — no more 80-line template backtraces.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         SECTION 06 — Ranges
+    ═══════════════════════════════════════════ -->
+    <section>
+      <div class="section-break">
+        <span class="section-num">06</span>
+        <p class="section-label">// Section 06</p>
+        <h1>Ranges &amp; Views</h1>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>Ranges &amp; Views</h2>
+          <span class="tag">C++20</span>
+        </div>
+        <div class="slide-body">
+          <div class="terminal">
+            <div class="terminal-bar">
+              <div class="terminal-dots">
+                <span class="dot-red"></span>
+                <span class="dot-yellow"></span>
+                <span class="dot-green"></span>
+              </div>
+              <span class="terminal-filename">ranges.cpp</span>
+            </div>
+            <pre><code class="language-cpp">#include &lt;ranges&gt;
+
+std::vector&lt;int&gt; v = {1,2,3,4,5,6,7,8,9,10};
+
+// Pipe operator — lazy, composable, no intermediate allocations
+auto result = v
+    | std::views::filter([](int n) { return n % 2 == 0; })
+    | std::views::transform([](int n) { return n * n; })
+    | std::views::take(3);
+
+// result lazily yields: 4, 16, 36
+
+// Range algorithms — no more begin()/end() boilerplate
+std::ranges::sort(v);
+auto it = std::ranges::find(v, 5);
+bool has5 = std::ranges::contains(v, 5);  // C++23</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         MEMORY MODEL — Section + Bullet demo
+    ═══════════════════════════════════════════ -->
+    <section>
+      <div class="section-break">
+        <span class="section-num">07</span>
+        <p class="section-label">// Section 07</p>
+        <h1>Memory Model</h1>
+      </div>
+    </section>
+
+    <section>
+      <section>
+        <div class="slide-inner">
+          <div class="slide-header">
+            <h2>Memory Allocation Strategies</h2>
+            <span class="tag">memory model</span>
+          </div>
+          <div class="slide-body bullet-slide">
+            <ul>
+              <li class="fragment">
+                Stack allocation
+                <ul>
+                  <li>Fixed size, allocated at function entry</li>
+                  <li>LIFO order — automatic cleanup on scope exit</li>
+                  <li>Extremely fast: just a pointer decrement</li>
+                </ul>
+              </li>
+              <li class="fragment">
+                Heap allocation
+                <ul>
+                  <li><code>new</code> / <code>delete</code> — manual, error-prone</li>
+                  <li>Smart pointers wrap heap objects with automatic cleanup</li>
+                  <li>Slower: bookkeeping, fragmentation, cache misses</li>
+                </ul>
+              </li>
+              <li class="fragment">
+                Static &amp; thread-local storage
+                <ul>
+                  <li>Lifetime tied to program / thread duration</li>
+                  <li>Zero runtime cost for initialization of constants</li>
+                  <li>Beware of static initialization order fiasco</li>
+                </ul>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         DIAGRAMS
+    ═══════════════════════════════════════════ -->
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>C++ Build Pipeline</h2>
+          <span class="tag">flowchart</span>
+        </div>
+        <div class="slide-body">
+          <div class="diagram-split">
+            <div class="diagram-canvas">
+              <pre class="mermaid">
+flowchart LR
+    A([".cpp\nsource"]) --> B["Preprocessor\n#include / #define"]
+    B --> C["Compiler\nclang++ / g++"]
+    C --> D[".o object\nfile"]
+    D --> E{"Linker"}
+    E --> F(["Executable\nbinary"])
+    E --> G(["Shared\nlibrary .so"])
+    H([".h headers"]) --> B
+    I(["stdlib /\nlibc++"]) --> E
+
+    style A fill:#14532d,stroke:#4ade80,color:#dcfce7
+    style H fill:#14532d,stroke:#4ade80,color:#dcfce7
+    style I fill:#1e1b4b,stroke:#818cf8,color:#e0e7ff
+    style B fill:#1e293b,stroke:#475569,color:#e2e8f0
+    style C fill:#1e293b,stroke:#475569,color:#e2e8f0
+    style D fill:#1e293b,stroke:#475569,color:#e2e8f0
+    style E fill:#3b1f5e,stroke:#a78bfa,color:#ede9fe
+    style F fill:#1e3a5f,stroke:#60a5fa,color:#dbeafe
+    style G fill:#1e3a5f,stroke:#60a5fa,color:#dbeafe
+              </pre>
+            </div>
+            <div class="diagram-notes">
+              <h3>Key stages</h3>
+              <ul>
+                <li><strong>Preprocessor</strong>Expands macros, includes headers, strips comments</li>
+                <li><strong>Compiler</strong>Parses, optimizes, emits machine code per translation unit</li>
+                <li><strong>Linker</strong>Resolves symbols across .o files, produces final binary</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>Class Hierarchy</h2>
+          <span class="tag">class diagram</span>
+        </div>
+        <div class="slide-body">
+          <div class="diagram-split">
+            <div class="diagram-canvas">
+              <pre class="mermaid">
+classDiagram
+    class Shape {
+        &lt;&lt;abstract&gt;&gt;
+        #double x
+        #double y
+        +move(dx, dy) void
+        +area() double*
+        +draw() void*
+    }
+    class Circle {
+        -double radius
+        +area() double
+        +draw() void
+    }
+    class Rectangle {
+        -double w
+        -double h
+        +area() double
+        +draw() void
+    }
+    class Drawable {
+        &lt;&lt;interface&gt;&gt;
+        +draw() void*
+        +getBounds() Rect
+    }
+
+    Shape <|-- Circle
+    Shape <|-- Rectangle
+    Drawable <|.. Circle
+    Drawable <|.. Rectangle
+              </pre>
+            </div>
+            <div class="diagram-notes">
+              <h3>Legend</h3>
+              <ul>
+                <li><strong>+ / − / #</strong>public / private / protected</li>
+                <li><strong>◁── solid</strong>"is-a" inheritance</li>
+                <li><strong>◁ ╌ ╌ dashed</strong>implements interface</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>shared_ptr Lifecycle</h2>
+          <span class="tag">sequence diagram</span>
+        </div>
+        <div class="slide-body">
+          <div class="diagram-full">
+            <pre class="mermaid">
+sequenceDiagram
+    participant C as Client
+    participant S1 as shared_ptr s1
+    participant CB as Control Block
+    participant S2 as shared_ptr s2
+
+    C->>CB: make_shared&lt;Widget&gt;()
+    CB-->>S1: ref_count = 1
+    C->>S2: s2 = s1 (copy)
+    S2->>CB: ++ref_count
+    CB-->>S2: ref_count = 2
+    C->>S1: s1 goes out of scope
+    S1->>CB: --ref_count
+    CB-->>C: ref_count = 1 — Widget alive
+    C->>S2: s2 goes out of scope
+    S2->>CB: --ref_count → 0
+    CB->>CB: ~Widget() + delete block
+            </pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         END SLIDE
+    ═══════════════════════════════════════════ -->
+    <section>
+      <div class="title-slide">
+        <p class="eyebrow">// end of talk</p>
+        <h1>Questions?</h1>
+        <p class="subtitle">Slides + code at github.com/you/cpp-talk</p>
+        <div class="meta">
+          <p class="prompt">$ <span class="cursor"></span></p>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- .slides -->
+</div><!-- .reveal -->
+
+<!-- Shape overlay (required by theme.js) -->
+<div id="shape-overlay">
+  <svg id="shape-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+</div>
+
+<div id="shape-toolbar">
+  <button id="st-rect"   title="Rectangle" class="selected"><i class="fa fa-square-full" style="font-size:11px"></i></button>
+  <button id="st-oval"   title="Oval"><svg width="14" height="10" viewBox="0 0 14 10"><ellipse cx="7" cy="5" rx="6" ry="4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+  <button id="st-circle" title="Circle"><svg width="13" height="13" viewBox="0 0 13 13"><circle cx="6.5" cy="6.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+  <button id="st-line"   title="Line"><svg width="14" height="14" viewBox="0 0 14 14"><line x1="1" y1="13" x2="13" y2="1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+  <button id="st-arrow"  title="Arrow"><svg width="14" height="14" viewBox="0 0 14 14"><line x1="1" y1="13" x2="12" y2="2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><polyline points="5,2 12,2 12,9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button>
+  <div class="tb-divider"></div>
+  <input type="color" id="st-color" value="#ef4444" title="Color">
+  <input type="range" id="st-width" min="1" max="12" value="3" title="Stroke width">
+  <div class="tb-divider"></div>
+  <button id="st-undo"  title="Undo (Ctrl+Z)"><i class="fa fa-undo"></i></button>
+  <button id="st-clear" title="Clear all"><i class="fa fa-trash"></i></button>
+  <div class="tb-divider"></div>
+  <button id="st-close" title="Exit (Esc)" style="color:#ef4444"><i class="fa fa-times"></i></button>
+</div>
+
+<!-- CDN scripts -->
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js-pointer@0.1.4/dist/pointer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js-plugins@4.6.0/customcontrols/plugin.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js-plugins@4.6.0/chalkboard/plugin.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+
+<!-- Theme JS (lives next to this file — never update shared copy) -->
+<script src="theme.js"></script>
+
+</body>
+</html>

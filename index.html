@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>C++ Talks — Mahendra Garodi</title>
+  <link rel="icon" href="favicon.ico" sizes="48x48">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lustria&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0f1117;
+      color: #e2e8f0;
+      font-family: 'Lustria', serif;
+      min-height: 100vh;
+      padding: 3rem 2rem 4rem;
+    }
+
+    header {
+      max-width: 900px;
+      margin: 0 auto 3rem;
+      border-bottom: 1px solid #2d3748;
+      padding-bottom: 1.5rem;
+    }
+
+    .eyebrow {
+      font-family: 'JetBrains Mono', monospace;
+      color: #4ade80;
+      font-size: 0.85rem;
+      margin-bottom: 0.5rem;
+    }
+
+    header h1 {
+      font-size: 2.2rem;
+      color: #e2e8f0;
+      font-weight: normal;
+      margin-bottom: 0.4rem;
+    }
+
+    .meta {
+      font-family: 'JetBrains Mono', monospace;
+      color: #94a3b8;
+      font-size: 0.8rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+      gap: 1.5rem;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .card {
+      display: flex;
+      flex-direction: column;
+      background: #161b22;
+      border: 1px solid #2d3748;
+      border-radius: 8px;
+      overflow: hidden;
+      text-decoration: none;
+      color: inherit;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+
+    .card:hover {
+      border-color: #4ade80;
+      transform: translateY(-2px);
+    }
+
+    .card img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-bottom: 1px solid #2d3748;
+    }
+
+    .card-body {
+      padding: 1.2rem 1.4rem 1.4rem;
+    }
+
+    .card-body h2 {
+      font-size: 1.15rem;
+      color: #e2e8f0;
+      font-weight: normal;
+      margin-bottom: 0.4rem;
+    }
+
+    .card-body p {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: #94a3b8;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 480px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="eyebrow">// C++ Talks</p>
+    <h1>C++ Presentations</h1>
+    <p class="meta">Mahendra Garodi · 2026</p>
+  </header>
+  <main class="grid">
+
+    <a class="card" href="modern_cpp/slides.html" target="_blank" rel="noopener">
+      <img src="modern_cpp/thumbnail.png" alt="Modern C++ preview" width="400" height="225" loading="lazy">
+      <div class="card-body">
+        <h2>Modern C++</h2>
+        <p>A tour of C++17/20/23 features</p>
+      </div>
+    </a>
+
+    <a class="card" href="default_comparison_operator/slides.html" target="_blank" rel="noopener">
+      <img src="default_comparison_operator/thumbnail.png" alt="Default Comparison Operators preview" width="400" height="225" loading="lazy">
+      <div class="card-body">
+        <h2>Default Comparison Operators</h2>
+        <p>Spaceship operator and auto-generated comparisons in C++20</p>
+      </div>
+    </a>
+  </main>
+</body>
+</html>

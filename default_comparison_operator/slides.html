@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Default Comparison Operator — C++20/26</title>
+  <link rel="icon" href="favicon.ico" sizes="48x48">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lustria&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <!-- CDN dependencies -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js-plugins@4.6.0/customcontrols/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js-plugins@4.6.0/chalkboard/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js-pointer@0.1.4/dist/pointer.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/night.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/atom-one-dark.min.css">
+
+  <!-- Theme (lives next to this file — never update shared copy) -->
+  <link rel="stylesheet" href="theme.css">
+</head>
+<body>
+
+<div class="reveal">
+  <div class="slides">
+
+    <!-- ═══════════════════════════════════════════
+         TITLE SLIDE
+    ═══════════════════════════════════════════ -->
+    <section>
+      <div class="title-slide">
+        <p class="eyebrow">// C++ Engineering Series</p>
+        <h1>Default Comparison Operator</h1>
+        <p class="subtitle">The spaceship operator, comparison categories, and C++26 utilities</p>
+        <div class="meta">
+          <span>Mahendra Garodi · 2026</span>
+          <p class="prompt">$ ./talk --topic operator-spaceship<span class="cursor"></span></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         AGENDA SLIDE
+    ═══════════════════════════════════════════ -->
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>Agenda</h2>
+        </div>
+        <div class="slide-body">
+          <div class="agenda-grid">
+            <div class="agenda-item">
+              <span class="agenda-num">01</span>
+              <span class="agenda-label">The problem — no default comparisons</span>
+            </div>
+            <div class="agenda-item">
+              <span class="agenda-num">02</span>
+              <span class="agenda-label">Before C++20 — manual operators</span>
+            </div>
+            <div class="agenda-item">
+              <span class="agenda-num">03</span>
+              <span class="agenda-label">The spaceship operator <span class="tag">&lt;=&gt;</span></span>
+            </div>
+            <div class="agenda-item">
+              <span class="agenda-num">04</span>
+              <span class="agenda-label">Defaulted comparisons</span>
+            </div>
+            <div class="agenda-item">
+              <span class="agenda-num">05</span>
+              <span class="agenda-label">Rewriting rules</span>
+            </div>
+            <div class="agenda-item">
+              <span class="agenda-num">06</span>
+              <span class="agenda-label">Comparison categories <span class="tag">C++20</span></span>
+            </div>
+            <div class="agenda-item">
+              <span class="agenda-num">07</span>
+              <span class="agenda-label">Standard library support <span class="tag">C++20</span></span>
+            </div>
+            <div class="agenda-item">
+              <span class="agenda-num">08</span>
+              <span class="agenda-label">Ordering customization points <span class="tag">C++23</span></span>
+            </div>
+            <div class="agenda-item">
+              <span class="agenda-num">09</span>
+              <span class="agenda-label">C++26 improvements <span class="tag">C++26</span></span>
+            </div>
+            <div class="agenda-item">
+              <span class="agenda-num">10</span>
+              <span class="agenda-label">Best practices &amp; pitfalls</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         SECTION 01 — THE PROBLEM
+    ═══════════════════════════════════════════ -->
+    <section>
+      <div class="section-break">
+        <span class="section-num">01</span>
+        <p class="section-label">// Section 01</p>
+        <h1>The Problem</h1>
+      </div>
+    </section>
+
+    <!-- Broken code — Point with no operators -->
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>No Default Comparisons</h2>
+          <span class="tag">pre-C++20</span>
+        </div>
+        <div class="slide-body">
+          <div class="terminal">
+            <div class="terminal-bar">
+              <div class="terminal-dots">
+                <span class="dot-red"></span>
+                <span class="dot-yellow"></span>
+                <span class="dot-green"></span>
+              </div>
+              <span class="terminal-filename">point_broken.cpp</span>
+            </div>
+            <pre><code class="language-cpp" data-line-numbers="10-15">struct Point {
+    int x;
+    int y;
+};
+
+int main() {
+    Point p1{1, 2};
+    Point p2{3, 4};
+
+    bool lt  = p1 &lt;  p2;   // error: no operator&lt;
+    bool gt  = p1 &gt;  p2;   // error: no operator&gt;
+    bool lte = p1 &lt;= p2;   // error: no operator&lt;=
+    bool gte = p1 &gt;= p2;   // error: no operator&gt;=
+    bool eq  = p1 == p2;   // error: no operator==
+    bool neq = p1 != p2;   // error: no operator!=
+}</code></pre>
+          </div>
+          <div class="callout">
+            The compiler generates no comparison operators for structs or classes — you must define all of them manually.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Compiler error output -->
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>Compiler Output</h2>
+          <span class="tag">error</span>
+        </div>
+        <div class="slide-body">
+          <div class="terminal">
+            <div class="terminal-bar">
+              <div class="terminal-dots">
+                <span class="dot-red"></span>
+                <span class="dot-yellow"></span>
+                <span class="dot-green"></span>
+              </div>
+              <span class="terminal-filename">clang++ -std=c++17 point_broken.cpp</span>
+            </div>
+            <pre><code class="language-bash">point_broken.cpp:10:17: error: invalid operands to binary expression
+      ('Point' and 'Point')
+    bool lt  = p1 &lt; p2;
+               ~~ ^ ~~
+point_broken.cpp:11:17: error: invalid operands to binary expression
+      ('Point' and 'Point')
+    bool gt  = p1 &gt; p2;
+               ~~ ^ ~~
+point_broken.cpp:13:17: error: invalid operands to binary expression
+      ('Point' and 'Point')
+    bool eq  = p1 == p2;
+               ~~ ^^ ~~
+6 errors generated.</code></pre>
+          </div>
+          <div class="callout">
+            Every single comparison operator must be defined — all 6 of them — before the compiler will accept comparisons between user-defined types.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         SECTION 02 — BEFORE C++20
+    ═══════════════════════════════════════════ -->
+    <section>
+      <div class="section-break">
+        <span class="section-num">02</span>
+        <p class="section-label">// Section 02</p>
+        <h1>Before C++20</h1>
+      </div>
+    </section>
+
+    <!-- All 6 manual operators -->
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>The Old Way — 6 Operators</h2>
+          <span class="tag">C++17</span>
+        </div>
+        <div class="slide-body">
+          <div class="terminal">
+            <div class="terminal-bar">
+              <div class="terminal-dots">
+                <span class="dot-red"></span>
+                <span class="dot-yellow"></span>
+                <span class="dot-green"></span>
+              </div>
+              <span class="terminal-filename">point_manual.cpp</span>
+            </div>
+            <pre><code class="language-cpp" data-line-numbers="5-24">struct Point {
+    int x;
+    int y;
+
+    bool operator==(const Point&amp; o) const {
+        return x == o.x &amp;&amp; y == o.y;
+    }
+    bool operator!=(const Point&amp; o) const {
+        return !(*this == o);
+    }
+    bool operator&lt;(const Point&amp; o) const {
+        if (x != o.x) return x &lt; o.x;
+        return y &lt; o.y;
+    }
+    bool operator&gt;(const Point&amp; o) const {
+        return o &lt; *this;
+    }
+    bool operator&lt;=(const Point&amp; o) const {
+        return !(o &lt; *this);
+    }
+    bool operator&gt;=(const Point&amp; o) const {
+        return !(*this &lt; o);
+    }
+};</code></pre>
+          </div>
+          <div class="callout">
+            6 operators to maintain — error-prone and tedious. Add a new member? Every operator must be updated by hand.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         SECTION 03 — THE SPACESHIP OPERATOR
+    ═══════════════════════════════════════════ -->
+    <section>
+      <div class="section-break">
+        <span class="section-num">03</span>
+        <p class="section-label">// Section 03</p>
+        <h1>The Spaceship Operator</h1>
+      </div>
+    </section>
+
+    <!-- What <=> returns -->
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>Three-Way Comparison</h2>
+          <span class="tag">C++20</span>
+        </div>
+        <div class="slide-body bullet-slide">
+          <ul>
+            <li class="fragment">
+              Form: <code>lhs &lt;=&gt; rhs</code>
+              <ul>
+                <li>Returns a <em>comparison category object</em>, not a plain <code>bool</code></li>
+                <li>The result encodes the full ordering in one call</li>
+              </ul>
+            </li>
+            <li class="fragment">
+              Interpreting the result
+              <ul>
+                <li><code>(lhs &lt;=&gt; rhs) &lt; 0</code> — <code>lhs</code> is less than <code>rhs</code></li>
+                <li><code>(lhs &lt;=&gt; rhs) &gt; 0</code> — <code>lhs</code> is greater than <code>rhs</code></li>
+                <li><code>(lhs &lt;=&gt; rhs) == 0</code> — values are equivalent</li>
+              </ul>
+            </li>
+            <li class="fragment">
+              Operator precedence
+              <ul>
+                <li>Higher than relational (<code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code>) and equality (<code>==</code>, <code>!=</code>)</li>
+                <li>Lower than bitwise shift (<code>&lt;&lt;</code>, <code>&gt;&gt;</code>)</li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- After C++20 — single defaulted <=> -->
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>The C++20 Fix</h2>
+          <span class="tag">C++20</span>
+        </div>
+        <div class="slide-body">
+          <div class="terminal">
+            <div class="terminal-bar">
+              <div class="terminal-dots">
+                <span class="dot-red"></span>
+                <span class="dot-yellow"></span>
+                <span class="dot-green"></span>
+              </div>
+              <span class="terminal-filename">point_modern.cpp</span>
+            </div>
+            <pre><code class="language-cpp" data-line-numbers="1,6">#include &lt;compare&gt;
+
+struct Point {
+    int x;
+    int y;
+    auto operator&lt;=&gt;(const Point&amp;) const = default;
+};
+
+int main() {
+    Point p1{1, 2};
+    Point p2{3, 4};
+
+    bool lt  = p1 &lt;  p2;   // ok
+    bool gt  = p1 &gt;  p2;   // ok
+    bool lte = p1 &lt;= p2;   // ok
+    bool gte = p1 &gt;= p2;   // ok
+    bool eq  = p1 == p2;   // ok
+    bool neq = p1 != p2;   // ok
+}</code></pre>
+          </div>
+          <div class="callout">
+            One line replaces all six operators. <code>= default</code> tells the compiler to generate a lexicographic comparison over all members.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         SECTION 04 — DEFAULTED COMPARISONS
+    ═══════════════════════════════════════════ -->
+    <section>
+      <div class="section-break">
+        <span class="section-num">04</span>
+        <p class="section-label">// Section 04</p>
+        <h1>Defaulted Comparisons</h1>
+      </div>
+    </section>
+
+    <!-- How defaulted <=> works -->
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>Lexicographic Member Comparison</h2>
+          <span class="tag">C++20</span>
+        </div>
+        <div class="slide-body bullet-slide">
+          <ul>
+            <li class="fragment">
+              Members are compared in declaration order
+              <ul>
+                <li>Comparison stops as soon as a non-equal member is found</li>
+                <li>Base class subobjects are compared before data members</li>
+              </ul>
+            </li>
+            <li class="fragment">
+              Return type is deduced from member types
+              <ul>
+                <li>All members must support <code>&lt;=&gt;</code> for the default to be valid</li>
+                <li>Return type is the common comparison category of all member types</li>
+              </ul>
+            </li>
+            <li class="fragment">
+              Defaulting <code>==</code> separately is allowed
+              <ul>
+                <li><code>auto operator&lt;=&gt;(const T&amp;) const = default;</code> also synthesises <code>==</code></li>
+                <li>You can default only <code>==</code> without <code>&lt;=&gt;</code> for equality-only types</li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pseudo-code for defaulted <=> -->
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>Pseudo-Code — What the Compiler Generates</h2>
+          <span class="tag">C++20</span>
+        </div>
+        <div class="slide-body">
+          <div class="terminal">
+            <div class="terminal-bar">
+              <div class="terminal-dots">
+                <span class="dot-red"></span>
+                <span class="dot-yellow"></span>
+                <span class="dot-green"></span>
+              </div>
+              <span class="terminal-filename">generated_spaceship.cpp (conceptual)</span>
+            </div>
+            <pre><code class="language-cpp" data-line-numbers="1-6">// For each base or member sub-object o of T, in declaration order:
+for (/* each sub-object o */) {
+    if (auto cmp = static_cast&lt;R&gt;(compare(lhs.o, rhs.o)); cmp != 0)
+        return cmp;
+}
+return static_cast&lt;R&gt;(strong_ordering::equal);</code></pre>
+          </div>
+          <div class="callout">
+            <code>R</code> is the return type — the common comparison category of all member types. Comparison short-circuits on the first unequal sub-object.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         SECTION 05 — REWRITING RULES
+    ═══════════════════════════════════════════ -->
+    <section>
+      <div class="section-break">
+        <span class="section-num">05</span>
+        <p class="section-label">// Section 05</p>
+        <h1>Rewriting Rules</h1>
+      </div>
+    </section>
+
+    <!-- Two-column: relational rewriting vs equality rewriting -->
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>Operator Rewriting</h2>
+          <span class="tag">C++20</span>
+        </div>
+        <div class="slide-body">
+          <div class="two-col">
+            <div style="display:flex;flex-direction:column;gap:0.4em;">
+              <h3>Relational operators</h3>
+              <div class="terminal">
+                <div class="terminal-bar">
+                  <div class="terminal-dots">
+                    <span class="dot-red"></span>
+                    <span class="dot-yellow"></span>
+                    <span class="dot-green"></span>
+                  </div>
+                  <span class="terminal-filename">relational_rewrite.cpp</span>
+                </div>
+                <pre><code class="language-cpp">// p1 @ p2  becomes  (p1 &lt;=&gt; p2) @ 0
+
+p1 &lt;  p2  →  (p1 &lt;=&gt; p2) &lt;  0
+p1 &gt;  p2  →  (p1 &lt;=&gt; p2) &gt;  0
+p1 &lt;= p2  →  (p1 &lt;=&gt; p2) &lt;= 0
+p1 &gt;= p2  →  (p1 &lt;=&gt; p2) &gt;= 0</code></pre>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:0.4em;">
+              <h3>Equality operators</h3>
+              <div class="terminal">
+                <div class="terminal-bar">
+                  <div class="terminal-dots">
+                    <span class="dot-red"></span>
+                    <span class="dot-yellow"></span>
+                    <span class="dot-green"></span>
+                  </div>
+                  <span class="terminal-filename">equality_rewrite.cpp</span>
+                </div>
+                <pre><code class="language-cpp">// == is NOT rewritten via &lt;=&gt;
+// != is derived from ==
+
+p1 == p2  →  p1 == p2  (direct)
+p1 != p2  →  !(p1 == p2)</code></pre>
+              </div>
+            </div>
+          </div>
+          <div class="callout">
+            Relational operators are rewritten through <code>&lt;=&gt;</code>. Equality operators are independent — <code>!=</code> is synthesised from <code>==</code>, not from <code>&lt;=&gt;</code>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Full C++20 code using <=> directly -->
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>Using <code>&lt;=&gt;</code> directly</h2>
+          <span class="tag">C++20</span>
+        </div>
+        <div class="slide-body">
+          <div class="terminal">
+            <div class="terminal-bar">
+              <div class="terminal-dots">
+                <span class="dot-red"></span>
+                <span class="dot-yellow"></span>
+                <span class="dot-green"></span>
+              </div>
+              <span class="terminal-filename">spaceship_direct.cpp</span>
+            </div>
+            <pre><code class="language-cpp" data-line-numbers="13-18">#include &lt;compare&gt;
+#include &lt;iostream&gt;
+
+struct Point {
+    int x;
+    int y;
+    auto operator&lt;=&gt;(const Point&amp;) const = default;
+};
+
+int main() {
+    Point p1{1, 2}, p2{3, 4};
+
+    auto cmp = p1 &lt;=&gt; p2;
+    if (cmp &lt; 0)  std::cout &lt;&lt; "p1 &lt; p2\n";
+    if (cmp &gt; 0)  std::cout &lt;&lt; "p1 &gt; p2\n";
+    if (cmp == 0) std::cout &lt;&lt; "p1 == p2\n";
+
+    // All six operators work automatically:
+    bool sorted = (p1 &lt; p2) &amp;&amp; !(p1 &gt; p2);
+}</code></pre>
+          </div>
+          <div class="callout">
+            You can use <code>&lt;=&gt;</code> directly to get the ordering result, or rely on the compiler rewriting the familiar <code>&lt;</code>, <code>&gt;</code>, etc.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         SECTION 06 — COMPARISON CATEGORIES
+    ═══════════════════════════════════════════ -->
+    <section>
+      <div class="section-break">
+        <span class="section-num">06</span>
+        <p class="section-label">// Section 06</p>
+        <h1>Comparison Categories</h1>
+      </div>
+    </section>
+
+    <!-- Bullet slide: 3 categories -->
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>The Three Ordering Categories</h2>
+          <span class="tag">C++20</span>
+        </div>
+        <div class="slide-body bullet-slide">
+          <ul>
+            <li class="fragment">
+              <code>std::strong_ordering</code> — total order with substitutability
+              <ul>
+                <li>If <code>a == b</code>, then <code>a</code> and <code>b</code> are indistinguishable in every context</li>
+                <li>Integers, pointers, most value types</li>
+                <li>Values: <code>less</code>, <code>equal</code>, <code>greater</code></li>
+              </ul>
+            </li>
+            <li class="fragment">
+              <code>std::weak_ordering</code> — total order, no substitutability
+              <ul>
+                <li>Every pair is comparable, but equivalent values may differ in unobservable ways</li>
+                <li>Example: case-insensitive string comparison — <code>"ABC" == "abc"</code> but they're not the same bytes</li>
+                <li>Values: <code>less</code>, <code>equivalent</code>, <code>greater</code></li>
+              </ul>
+            </li>
+            <li class="fragment">
+              <code>std::partial_ordering</code> — not all values are comparable
+              <ul>
+                <li>Some pairs return <code>unordered</code> — e.g. NaN vs any floating-point value</li>
+                <li>Floating-point types use <code>partial_ordering</code> by default</li>
+                <li>Values: <code>less</code>, <code>equivalent</code>, <code>greater</code>, <code>unordered</code></li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Code examples of each category -->
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>Category Examples</h2>
+          <span class="tag">C++20</span>
+        </div>
+        <div class="slide-body">
+          <div class="terminal">
+            <div class="terminal-bar">
+              <div class="terminal-dots">
+                <span class="dot-red"></span>
+                <span class="dot-yellow"></span>
+                <span class="dot-green"></span>
+              </div>
+              <span class="terminal-filename">comparison_categories.cpp</span>
+            </div>
+            <pre><code class="language-cpp" data-line-numbers="4-7|10-14|17-21|23-27">#include &lt;compare&gt;
+#include &lt;string&gt;
+
+// strong_ordering — integers, all fields have substitutability
+struct StrongPoint {
+    int x, y;
+    auto operator&lt;=&gt;(const StrongPoint&amp;) const = default; // strong_ordering
+};
+
+// weak_ordering — custom, equivalent but not identical
+struct CIString {
+    std::string s;
+    std::weak_ordering operator&lt;=&gt;(const CIString&amp; o) const {
+        return to_lower(s) &lt;=&gt; to_lower(o.s); // "ABC" equivalent to "abc"
+    }
+};
+
+// partial_ordering — double members make NaN unordered
+struct Vec2 {
+    double x, y;
+    auto operator&lt;=&gt;(const Vec2&amp;) const = default; // partial_ordering
+};
+
+int main() {
+    auto r = 1.0 &lt;=&gt; std::numeric_limits&lt;double&gt;::quiet_NaN();
+    // r == std::partial_ordering::unordered
+    bool bad = (r &lt; 0) || (r &gt; 0) || (r == 0); // all false!
+}</code></pre>
+          </div>
+          <div class="callout">
+            The return category is the <strong>weakest</strong> of all member types. One <code>double</code> member degrades an entire struct from <code>strong_ordering</code> to <code>partial_ordering</code>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         SECTION 07 — STDLIB & C++26
+    ═══════════════════════════════════════════ -->
+    <section>
+      <div class="section-break">
+        <span class="section-num">07</span>
+        <p class="section-label">// Section 07</p>
+        <h1>Standard Library</h1>
+      </div>
+    </section>
+
+    <!-- C++20 stdlib support -->
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>Standard library — C++20</h2>
+          <span class="tag">C++20</span>
+        </div>
+        <div class="slide-body bullet-slide">
+          <ul>
+            <li class="fragment">
+              All standard types gained <code>&lt;=&gt;</code>
+              <ul>
+                <li><code>std::string</code> → <code>strong_ordering</code> (byte-by-byte)</li>
+                <li><code>std::vector</code>, <code>std::array</code>, <code>std::tuple</code>, <code>std::optional</code> → lexicographic, category follows element type</li>
+                <li><code>std::pair</code> compares first, then second</li>
+              </ul>
+            </li>
+            <li class="fragment">
+              Ordered containers and algorithms just work
+              <ul>
+                <li>Any type with defaulted <code>&lt;=&gt;</code> satisfies <code>std::totally_ordered</code></li>
+                <li>Works directly with <code>std::sort</code>, <code>std::map</code>, <code>std::set</code> — no custom comparator needed</li>
+              </ul>
+            </li>
+            <li class="fragment">
+              <code>std::compare_three_way</code> — transparent functor
+              <ul>
+                <li>Drop-in replacement for <code>std::less</code> when you want three-way ordering</li>
+                <li><code>std::lexicographical_compare_three_way</code> for ranges</li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- C++26 named comparison helpers -->
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>Named Comparison Helpers</h2>
+          <span class="tag">C++20</span>
+        </div>
+        <div class="slide-body">
+          <div class="terminal">
+            <div class="terminal-bar">
+              <div class="terminal-dots">
+                <span class="dot-red"></span>
+                <span class="dot-yellow"></span>
+                <span class="dot-green"></span>
+              </div>
+              <span class="terminal-filename">named_helpers.cpp</span>
+            </div>
+            <pre><code class="language-cpp" data-line-numbers="1-6|8-15">#include &lt;compare&gt;
+
+// Named predicates — cleaner than comparing to 0
+// All defined in &lt;compare&gt; since C++20
+std::strong_ordering r = (3 &lt;=&gt; 5); // strong_ordering::less
+bool less_than = std::is_lt(r);      // true  — readable!
+bool equal     = std::is_eq(r);      // false
+bool greater   = std::is_gt(r);      // false
+bool not_equal = std::is_neq(r);     // true
+bool lte       = std::is_lteq(r);    // true
+bool gte       = std::is_gteq(r);    // false
+
+// Also works on partial_ordering (including unordered)
+auto nan_r = 1.0 &lt;=&gt; std::numeric_limits&lt;double&gt;::quiet_NaN();
+bool ordered = std::is_eq(nan_r) || std::is_lt(nan_r) || std::is_gt(nan_r);
+// ordered == false — nan_r is unordered</code></pre>
+          </div>
+          <div class="callout">
+            Prefer <code>std::is_lt</code> / <code>std::is_eq</code> over <code>(r &lt; 0)</code> — they work correctly across all three category types, including <code>partial_ordering::unordered</code>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- C++26: constexpr & synth-three-way -->
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>C++26 Improvements</h2>
+          <span class="tag">C++26</span>
+        </div>
+        <div class="slide-body bullet-slide">
+          <ul>
+            <li class="fragment">
+              <code>std::compare_three_way_result_t</code> — trait to query the category
+              <ul>
+                <li>Available since C++20; use it in concept constraints and SFINAE</li>
+                <li><code>using Ord = std::compare_three_way_result_t&lt;T, U&gt;;</code></li>
+              </ul>
+            </li>
+            <li class="fragment">
+              Synth-three-way in standard containers
+              <ul>
+                <li>Containers use <em>synth-three-way</em> when element type has <code>==</code> + <code>&lt;</code> but no <code>&lt;=&gt;</code></li>
+                <li>Synthesised result is <code>weak_ordering</code> — backward-compatible with C++17 types</li>
+              </ul>
+            </li>
+            <li class="fragment">
+              Wider <code>constexpr</code> coverage in C++26
+              <ul>
+                <li>More standard library types support <code>constexpr &lt;=&gt;</code> in constant-evaluated contexts</li>
+                <li>Enables compile-time sorting and comparison of value types</li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         SECTION 08 — C++23 ORDERING CUSTOMIZATION POINTS
+    ═══════════════════════════════════════════ -->
+    <section>
+      <div class="section-break">
+        <span class="section-num">08</span>
+        <p class="section-label">// Section 08</p>
+        <h1>C++23 Ordering Customization Points</h1>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>Ordering CPOs</h2>
+          <span class="tag">C++23</span>
+        </div>
+        <div class="slide-body">
+          <div class="terminal">
+            <div class="terminal-bar">
+              <div class="terminal-dots">
+                <span class="dot-red"></span>
+                <span class="dot-yellow"></span>
+                <span class="dot-green"></span>
+              </div>
+              <span class="terminal-filename">ordering_cpos.cpp</span>
+            </div>
+            <pre><code class="language-cpp" data-line-numbers="1-4|6-14|16-22">#include &lt;compare&gt;
+// Customization Point Objects (CPOs) — enforce a target category
+// std::strong_order  — requires or synthesises strong_ordering
+// std::weak_order    — accepts strong or weak, maps to weak_ordering
+// std::partial_order — accepts any category, maps to partial_ordering
+
+// For floating-point: std::partial_order follows IEEE 754 (NaN unordered)
+// std::strong_order on doubles uses totalorder() — NaN has a defined position
+double a = 1.0, nan = std::numeric_limits&lt;double&gt;::quiet_NaN();
+
+auto po = std::partial_order(a, nan); // partial_ordering::unordered
+auto so = std::strong_order(a, nan);  // strong_ordering::less (NaN sorted last)
+
+// Fallback CPOs — use &lt; and == when &lt;=&gt; is absent (C++20 types)
+// std::compare_strong_order_fallback
+// std::compare_weak_order_fallback
+// std::compare_partial_order_fallback
+struct Legacy { int v; bool operator==(const Legacy&amp;) const = default; };
+// Legacy has no &lt;=&gt; — fallback CPO synthesises ordering via &lt; if available</code></pre>
+          </div>
+          <div class="callout">
+            Use <code>std::strong_order</code> on <code>double</code> when you need NaN to have a consistent, defined position — e.g. in sorted containers or binary search.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>Fallback CPOs — Bridging C++17 Types</h2>
+          <span class="tag">C++23</span>
+        </div>
+        <div class="slide-body bullet-slide">
+          <ul>
+            <li class="fragment">
+              <code>std::compare_strong_order_fallback(a, b)</code>
+              <ul>
+                <li>Uses <code>a &lt;=&gt; b</code> if available and returns <code>strong_ordering</code></li>
+                <li>Otherwise synthesises from <code>a == b</code> and <code>a &lt; b</code></li>
+              </ul>
+            </li>
+            <li class="fragment">
+              <code>std::compare_weak_order_fallback(a, b)</code>
+              <ul>
+                <li>Same fallback logic, result is <code>weak_ordering</code></li>
+                <li>Useful for generic algorithms that must support pre-C++20 types</li>
+              </ul>
+            </li>
+            <li class="fragment">
+              <code>std::compare_partial_order_fallback(a, b)</code>
+              <ul>
+                <li>Most permissive — accepts anything comparable with <code>&lt;</code> and <code>==</code></li>
+                <li>Returns <code>partial_ordering::unordered</code> when neither <code>a &lt; b</code> nor <code>b &lt; a</code> nor <code>a == b</code></li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         SECTION 09 — C++26 IMPROVEMENTS
+    ═══════════════════════════════════════════ -->
+    <section>
+      <div class="section-break">
+        <span class="section-num">09</span>
+        <p class="section-label">// Section 09</p>
+        <h1>C++26 Improvements</h1>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>C++26 — Wider constexpr &amp; Trait Improvements</h2>
+          <span class="tag">C++26</span>
+        </div>
+        <div class="slide-body bullet-slide">
+          <ul>
+            <li class="fragment">
+              <code>std::compare_three_way_result_t&lt;T, U&gt;</code> — query the category statically
+              <ul>
+                <li>Use in concept constraints: <code>requires std::same_as&lt;Ord, std::strong_ordering&gt;</code></li>
+                <li>Available since C++20; C++26 makes it more broadly applicable in <code>constexpr</code> contexts</li>
+              </ul>
+            </li>
+            <li class="fragment">
+              Expanded <code>constexpr</code> support
+              <ul>
+                <li>More standard types have <code>constexpr operator&lt;=&gt;</code> in C++26</li>
+                <li>Enables compile-time sorting, binary search, and key comparison in <code>consteval</code> functions</li>
+              </ul>
+            </li>
+            <li class="fragment">
+              Ranges integration tightened
+              <ul>
+                <li><code>std::ranges::lexicographical_compare_three_way</code> — three-way range comparison</li>
+                <li>Projection support: compare elements after applying a transform</li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>constexpr Comparison at Compile Time</h2>
+          <span class="tag">C++26</span>
+        </div>
+        <div class="slide-body">
+          <div class="terminal">
+            <div class="terminal-bar">
+              <div class="terminal-dots">
+                <span class="dot-red"></span>
+                <span class="dot-yellow"></span>
+                <span class="dot-green"></span>
+              </div>
+              <span class="terminal-filename">constexpr_compare.cpp</span>
+            </div>
+            <pre><code class="language-cpp" data-line-numbers="1-8|10-18">#include &lt;compare&gt;
+#include &lt;array&gt;
+
+struct Version {
+    int major, minor, patch;
+    constexpr auto operator&lt;=&gt;(const Version&amp;) const = default;
+};
+
+// C++26: constexpr comparison in constant-evaluated contexts
+consteval bool is_minimum(Version v, Version min) {
+    return v &gt;= min;
+}
+
+constexpr Version current{2, 1, 4};
+constexpr Version required{2, 0, 0};
+static_assert(is_minimum(current, required)); // evaluated at compile time
+
+// Three-way range comparison
+constexpr std::array&lt;int,3&gt; a{1,2,3}, b{1,2,4};
+static_assert(std::lexicographical_compare_three_way(
+    a.begin(), a.end(), b.begin(), b.end()) &lt; 0);</code></pre>
+          </div>
+          <div class="callout">
+            Compile-time version checks, protocol negotiation, and config validation — all expressible as <code>static_assert</code> with <code>&lt;=&gt;</code> in C++26.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         SECTION 10 — BEST PRACTICES & PITFALLS
+    ═══════════════════════════════════════════ -->
+    <section>
+      <div class="section-break">
+        <span class="section-num">10</span>
+        <p class="section-label">// Section 10</p>
+        <h1>Best Practices &amp; Pitfalls</h1>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>Best Practices</h2>
+          <span class="tag">1 / 2</span>
+        </div>
+        <div class="slide-body bullet-slide">
+          <ul>
+            <li class="fragment">
+              Default first, customise only when needed
+              <ul>
+                <li><code>auto operator&lt;=&gt;(const T&amp;) const = default;</code> is correct for most value types</li>
+                <li>Add a member and ordering updates automatically — no manual sync</li>
+              </ul>
+            </li>
+            <li class="fragment">
+              Don't mix <code>&lt;=&gt;</code> and legacy operators in the same type
+              <ul>
+                <li>If you define <code>&lt;=&gt;</code>, remove the hand-written <code>&lt;</code>, <code>&gt;</code>, etc. — they conflict</li>
+                <li>Keep <code>==</code> if you want equality to differ from ordering (e.g. <code>weak_ordering</code>)</li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>Best Practices</h2>
+          <span class="tag">2 / 2</span>
+        </div>
+        <div class="slide-body bullet-slide">
+          <ul>
+            <li class="fragment">
+              Watch the category degradation rule
+              <ul>
+                <li>One <code>double</code> or <code>float</code> member silently degrades the whole struct to <code>partial_ordering</code></li>
+                <li>If you need <code>strong_ordering</code> with floating-point fields, use <code>std::strong_order</code> CPO explicitly</li>
+              </ul>
+            </li>
+            <li class="fragment">
+              Prefer named helpers over comparing to 0
+              <ul>
+                <li><code>(a &lt;=&gt; b) &lt; 0</code> looks obvious but silently returns <code>false</code> for <code>partial_ordering::unordered</code></li>
+                <li><code>std::is_lt(a &lt;=&gt; b)</code> correctly returns <code>false</code> for unordered — no silent bug</li>
+                <li>Full set: <code>std::is_lt</code>, <code>std::is_gt</code>, <code>std::is_eq</code>, <code>std::is_neq</code>, <code>std::is_lteq</code>, <code>std::is_gteq</code></li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pitfalls slides -->
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>Common Pitfalls</h2>
+          <span class="tag">1 / 2</span>
+        </div>
+        <div class="slide-body bullet-slide">
+          <ul>
+            <li class="fragment">
+              Silent category degradation to <code>partial_ordering</code>
+              <ul>
+                <li>Adding a <code>double</code> field to a struct that previously returned <code>strong_ordering</code> silently changes the category</li>
+                <li>Code that worked — <code>if (cmp == 0)</code> — now silently misses the <code>unordered</code> case for NaN</li>
+              </ul>
+            </li>
+            <li class="fragment">
+              Defaulting <code>&lt;=&gt;</code> does <em>not</em> generate <code>==</code> if you already declared it
+              <ul>
+                <li>If your type has a user-provided <code>==</code>, the defaulted <code>&lt;=&gt;</code> will not synthesise another one</li>
+                <li>This means <code>!=</code> may also be missing — default <code>==</code> explicitly if needed</li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-inner">
+        <div class="slide-header">
+          <h2>Common Pitfalls</h2>
+          <span class="tag">2 / 2</span>
+        </div>
+        <div class="slide-body bullet-slide">
+          <ul>
+            <li class="fragment">
+              Comparing to literal <code>0</code> only works with category objects — not with <code>int</code>
+              <ul>
+                <li><code>auto r = (a &lt;=&gt; b); r &lt; 0;</code> is valid — category objects compare to literal <code>0</code></li>
+                <li><code>int r = (a &lt;=&gt; b);</code> is ill-formed — category types are not integers</li>
+              </ul>
+            </li>
+            <li class="fragment">
+              Virtual base subobjects may be compared more than once
+              <ul>
+                <li>The standard does not guarantee that shared virtual bases are compared exactly once in a diamond hierarchy</li>
+                <li>Avoid defaulting <code>&lt;=&gt;</code> on types with virtual inheritance if comparison side effects matter</li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         END SLIDE
+    ═══════════════════════════════════════════ -->
+    <section>
+      <div class="title-slide">
+        <p class="eyebrow">// end of talk</p>
+        <h1>Questions?</h1>
+        <p class="subtitle">github.com/mahendra-garodi/cpp-talk</p>
+        <div class="meta">
+          <p class="prompt">$ <span class="cursor"></span></p>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- .slides -->
+</div><!-- .reveal -->
+
+<!-- Shape overlay (required by theme.js) -->
+<div id="shape-overlay">
+  <svg id="shape-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+</div>
+
+<div id="shape-toolbar">
+  <button id="st-rect"   title="Rectangle" class="selected"><i class="fa fa-square-full" style="font-size:11px"></i></button>
+  <button id="st-oval"   title="Oval"><svg width="14" height="10" viewBox="0 0 14 10"><ellipse cx="7" cy="5" rx="6" ry="4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+  <button id="st-circle" title="Circle"><svg width="13" height="13" viewBox="0 0 13 13"><circle cx="6.5" cy="6.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+  <button id="st-line"   title="Line"><svg width="14" height="14" viewBox="0 0 14 14"><line x1="1" y1="13" x2="13" y2="1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+  <button id="st-arrow"  title="Arrow"><svg width="14" height="14" viewBox="0 0 14 14"><line x1="1" y1="13" x2="12" y2="2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><polyline points="5,2 12,2 12,9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button>
+  <div class="tb-divider"></div>
+  <input type="color" id="st-color" value="#ef4444" title="Color">
+  <input type="range" id="st-width" min="1" max="12" value="3" title="Stroke width">
+  <div class="tb-divider"></div>
+  <button id="st-undo"  title="Undo (Ctrl+Z)"><i class="fa fa-undo"></i></button>
+  <button id="st-clear" title="Clear all"><i class="fa fa-trash"></i></button>
+  <div class="tb-divider"></div>
+  <button id="st-close" title="Exit (Esc)" style="color:#ef4444"><i class="fa fa-times"></i></button>
+</div>
+
+<!-- CDN scripts -->
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js-pointer@0.1.4/dist/pointer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js-plugins@4.6.0/customcontrols/plugin.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js-plugins@4.6.0/chalkboard/plugin.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+
+<!-- Theme JS (lives next to this file — never update shared copy) -->
+<script src="theme.js"></script>
+
+</body>
+</html>
